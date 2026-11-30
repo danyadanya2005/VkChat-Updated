@@ -1,56 +1,36 @@
-plugins {
-    id 'java'
-}
-
-allprojects {
-    group = 'ru.spliterash'
-    version = '3.0.5-vkru'
-
-    repositories {
-        mavenCentral()
-        mavenLocal()
-        maven { url = 'https://hub.spigotmc.org/nexus/content/repositories/snapshots/' }
-        maven { url = 'https://oss.sonatype.org/content/repositories/snapshots' }
-        maven { url = 'https://repo.spongepowered.org/maven' }
-        maven { url = 'https://jitpack.io' }
-        maven { url = 'https://repo.codemc.org/repository/maven-public' }
-    }
-
-    plugins.withId('java') {
-        java {
-            sourceCompatibility = JavaVersion.VERSION_21
-            targetCompatibility = JavaVersion.VERSION_21
-        }
-    }
-}
-
-dependencies {
-    implementation 'com.google.code.gson:gson:2.13.1'
-    compileOnly 'org.projectlombok:lombok:1.18.42'
-    annotationProcessor 'org.projectlombok:lombok:1.18.42'
-}
-
-subprojects {
-    apply plugin: 'java'
-    dependencies {
-        compileOnly project(':')
-        compileOnly 'org.projectlombok:lombok:1.18.42'
-        annotationProcessor 'org.projectlombok:lombok:1.18.42'
-    }
-}
-
-jar {
-    archiveBaseName = 'VkChat'
-}
-
 
 task createFatJar(type: Jar) {
-    dependsOn classes, subprojects.collect { it.tasks.named('classes') }
+    dependsOn ':BukkitLauncher:build'
+    dependsOn ':BungeeLauncher:build'
+    dependsOn ':SpongeLauncher:build'
+    dependsOn build
+
     archiveFileName = 'VkChat.jar'
-    destinationDirectory = layout.projectDirectory.dir('jars')
+    destinationDirectory = file("$rootDir/jars")
+
     from sourceSets.main.output
-    from subprojects.collect { it.sourceSets.main.output }
-    from configurations.runtimeClasspath.collect { it.isDirectory() ? it : zipTree(it) }
+
+    from project(':BukkitLauncher').sourceSets.main.output
+    from project(':BungeeLauncher').sourceSets.main.output
+    from project(':SpongeLauncher').sourceSets.main.output
+
+    from {
+        configurations.runtimeClasspath.collect {
+            it.isDirectory() ? it : zipTree(it)
+        }
+    }
+
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     exclude 'META-INF/**'
+
+    doLast {
+        def zip = new java.util.zip.ZipFile(archiveFile.get().asFile)
+        try {
+            assert zip.getEntry('plugin.yml') != null : 'Missing plugin.yml'
+            assert zip.getEntry('ru/spliterash/vkchat/launchers/bukkit/BukkitPlugin.class') != null : 'Missing BukkitPlugin.class'
+            println 'SUCCESS: BukkitPlugin.class and plugin.yml found!'
+        } finally {
+            zip.close()
+        }
+    }
 }
