@@ -1,24 +1,17 @@
 
 task createFatJar(type: Jar) {
-    dependsOn ':BukkitLauncher:build'
-    dependsOn ':BungeeLauncher:build'
-    dependsOn ':SpongeLauncher:build'
-    dependsOn build
+    dependsOn ':BukkitLauncher:classes'
+    dependsOn ':BungeeLauncher:classes'
+    dependsOn ':SpongeLauncher:classes'
+    dependsOn ':classes'
 
     archiveFileName = 'VkChat.jar'
     destinationDirectory = file("$rootDir/jars")
 
     from sourceSets.main.output
-
     from project(':BukkitLauncher').sourceSets.main.output
     from project(':BungeeLauncher').sourceSets.main.output
     from project(':SpongeLauncher').sourceSets.main.output
-
-    from {
-        configurations.runtimeClasspath.collect {
-            it.isDirectory() ? it : zipTree(it)
-        }
-    }
 
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     exclude 'META-INF/**'
